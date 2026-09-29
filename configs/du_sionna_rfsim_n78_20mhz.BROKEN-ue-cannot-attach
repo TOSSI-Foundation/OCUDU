@@ -1,0 +1,59 @@
+f1ap:
+  cu_cp_addr: 127.0.10.1
+  bind_addr: 127.0.1.2
+
+f1u:
+  socket:
+    -
+      bind_addr: 127.0.1.2
+
+expert_phy:
+  allow_request_on_empty_uplink_slot: true
+
+ru_sdr:
+  device_driver: sionna
+  device_args: serverport=4043,live=tcp://127.0.0.1:5566
+  srate: 30.72
+  tx_gain: 80
+  rx_gain: 40
+
+cell_cfg:
+  dl_arfcn: 632628                 # 3489.42 MHz
+  band: 78
+  channel_bandwidth_MHz: 20
+  common_scs: 30
+  plmn: "00101"
+  tac: 1
+  pci: 1
+  nof_antennas_dl: 1
+  nof_antennas_ul: 1
+
+  prach:
+    preamble_trans_max: 200
+    total_nof_ra_preambles: 64
+
+  pucch:
+    max_consecutive_kos: 1000000
+
+  sib:
+    n310: 10
+    t310: 2000
+    n311: 1
+    t311: 3000
+
+  pdcch:
+    common:
+      ss1_n_candidates: [0, 0, 2, 1, 0]
+
+log:
+  filename: du.log
+  all_level: info
+  phy_level: warning
+  fapi_level: warning
+
+metrics:
+  enable_log: true
+  periodicity:
+    du_report_period: 1000
+  layers:
+    enable_sched: true
