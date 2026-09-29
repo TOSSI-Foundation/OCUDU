@@ -1496,7 +1496,9 @@ static int rfsimulator_read_beams(openair0_device_t *device,
       return nsamps;
     }
   } else {
-    bool have_to_wait;
+    const int RFSIM_WAIT_MAX_MS = 200;
+    int       waited_ms         = 0;
+    bool      have_to_wait;
     do {
       have_to_wait = false;
       buffer_t *b = NULL;
@@ -1509,11 +1511,32 @@ static int rfsimulator_read_beams(openair0_device_t *device,
       }
 
       if (have_to_wait) {
+        if (waited_ms >= RFSIM_WAIT_MAX_MS) {
+          static bool reported = false;
+          if (!reported) {
+            reported = true;
+            LOG_W(HW,
+                  "Peer sent no samples for %d ms (last ts %ld, expected %ld). Delivering void samples so the cell "
+                  "keeps running; this repeats silently while it lasts.\n",
+                  RFSIM_WAIT_MAX_MS,
+                  b->lastReceivedTS,
+                  t->nextRxTstamp + nsamps);
+          }
+          for (int beam = 0; beam < num_beams; beam++)
+            for (int x = 0; x < nbAnt; x++)
+              memset(samplesVoid[beam][x], 0, sampleToByte(nsamps, 1));
+
+          t->nextRxTstamp += nsamps;
+          *ptimestamp = t->nextRxTstamp - nsamps;
+          return nsamps;
+        }
+
         LOG_D(HW,
               "Waiting on socket, current last ts: %ld, expected at least : %ld\n",
               b->lastReceivedTS,
               t->nextRxTstamp + nsamps);
         flushInput(t, 3, false);
+        waited_ms += 3;
       }
     } while (have_to_wait);
   }

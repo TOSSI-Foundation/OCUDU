@@ -117,10 +117,7 @@ cell_meas_manager::get_measurement_config(cu_cp_ue_index_t                   ue_
           cell_to_add.ntn_polarization   = ncell_it->ntn_polarization;
         }
         meas_obj_to_add.meas_obj_nr->cells_to_add_mod_list.push_back(cell_to_add);
-      } else if (ncell_it != cell_config.ncells.end() &&
-                 (ncell_it->ntn_neighbour_info.has_value() || ncell_it->ntn_polarization.has_value())) {
-        // For non-CHO: add cell to cells_to_add_mod_list only when NTN info is present (needed for
-        // cells_to_add_mod_list_ext_v1800/v1710 in MeasObjectNR).
+      } else if (ncell_it != cell_config.ncells.end()) {
         const auto& ncell_cfg = cfg.cells.at(nci);
         if (ncell_cfg.serving_cell_cfg.pci.has_value()) {
           rrc_cells_to_add_mod cell_to_add;
