@@ -115,7 +115,8 @@ struct ru_sdr_unit_metrics_config {
 
 inline bool is_blocking_radio_driver(const std::string& device_driver)
 {
-  return (device_driver == "zmq") || (device_driver == "rfsimulator");
+  return (device_driver == "zmq") || (device_driver == "rfsimulator") ||
+         (device_driver == "sionna");
 }
 
 /// SDR Radio Unit configuration.

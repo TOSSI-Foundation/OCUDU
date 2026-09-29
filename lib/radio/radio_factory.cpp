@@ -15,6 +15,10 @@
 #include "rfsimulator/radio_factory_rfsimulator_impl.h"
 #endif
 
+#ifdef ENABLE_SIONNA
+#include "sionna/radio_factory_sionna_impl.h"
+#endif // ENABLE_SIONNA
+
 #ifdef ENABLE_ZMQ
 #include "zmq/radio_factory_zmq_impl.h"
 #endif // ENABLE_ZMQ
@@ -43,6 +47,9 @@ static const std::vector<radio_factory_entry> radio_factory_available_factories 
 #ifdef ENABLE_RFSIMULATOR
     {"rfsimulator", []() { return std::make_unique<radio_factory_rfsimulator_impl>(); }},
 #endif
+#ifdef ENABLE_SIONNA
+    {"sionna", []() { return std::make_unique<radio_factory_sionna_impl>(); }},
+#endif // ENABLE_SIONNA
 #ifdef ENABLE_ZMQ
     {"zmq", []() { return std::make_unique<radio_factory_zmq_impl>(); }},
 #endif // ENABLE_ZMQ
