@@ -253,7 +253,7 @@ start_iperf_servers() {
         sleep 3
     fi
 
-    listening=$(ss -tln 2>/dev/null | grep -cE ":$((5200 + 1))\b|:$((5200 + count))\b")
+    listening=$(ss -tln 2>/dev/null | grep -cE ":$((5200 + 1))\b|:$((5200 + count))\b" || true)
     if [ "$listening" -eq 0 ] && ! (exec 3<>"/dev/tcp/$DN/5201") 2>/dev/null; then
         echo "WARNING: nothing is listening on $DN:5201..$((5200 + count))."
         echo "         The sweep will report 0.00 Mbps for every UE. Start the servers"
@@ -434,6 +434,14 @@ stop() {
     local ns
     for ns in $(ip netns list | awk '{print $1}' | grep '^ue[0-9]*$'); do
         "$MULTI_UE" "-d${ns#ue}" >/dev/null 2>&1 || ip netns delete "$ns" 2>/dev/null || true
+    done
+    for ns in $(ip netns list | awk '{print $1}' | grep '^ue[0-9]*$'); do
+        umount "/var/run/netns/$ns" 2>/dev/null || true
+        rm -f "/var/run/netns/$ns" 2>/dev/null || true
+    done
+    local veth
+    for veth in $(ip -o link show | grep -oE 'v-eth[0-9]+' | sort -u); do
+        ip link del "$veth" 2>/dev/null || true
     done
     for addr in $(ip rule show | grep -oP '10\.0\.0\.\d+' | sort -u); do
         while ip rule show | grep -q " $addr "; do

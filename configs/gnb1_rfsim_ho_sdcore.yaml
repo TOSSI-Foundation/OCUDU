@@ -5,7 +5,7 @@ cu_cp:
   amf:
     addr: 192.168.1.115
     port: 38412
-    bind_addr: 192.168.1.117
+    bind_addr: 192.168.1.11
     supported_tracking_areas:
       - tac: 1
         plmn_list:
@@ -61,8 +61,8 @@ cu_cp:
 cu_up:
   ngu:
     socket:
-      - bind_addr: 192.168.1.117
-        ext_addr: 192.168.1.117
+      - bind_addr: 192.168.1.11
+        ext_addr: 192.168.1.11
 
 ru_sdr:
   device_driver: rfsimulator
