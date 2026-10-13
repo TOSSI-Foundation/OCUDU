@@ -6,6 +6,11 @@
 #include <cstdlib>
 #include <random>
 #include <limits>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+#include <thread>
+#include <unistd.h>
 
 using namespace ocudu;
 
@@ -83,6 +88,72 @@ void radio_sionna_baseband_gateway::add_uplink_noise(span<cf_t> samples)
   }
 }
 
+void radio_sionna_baseband_gateway::capture_tx(span<const cf_t> samples, uint64_t ts)
+{
+  if (!cap_buf) {
+    if ((cap_poll++ % 2000) != 0 || cap_writing->load()) {
+      return;
+    }
+    if (cap_req.empty()) {
+      cap_req = "/tmp/sionna_iq/capture." + std::to_string(::getpid()) + ".req";
+    }
+    std::ifstream req(cap_req);
+    if (!req) {
+      return;
+    }
+    std::size_t want = 0;
+    std::string out;
+    req >> want >> out;
+    if (want == 0 || want > (std::size_t(1) << 24) || out.empty()) {
+      logger.warning("Sionna capture: ignoring malformed request {}", cap_req);
+      std::remove(cap_req.c_str());
+      return;
+    }
+    cap_buf.reset(new cf_t[want]);
+    cap_want    = want;
+    cap_fill    = 0;
+    cap_out     = out;
+    cap_gaps    = 0;
+    cap_ts0     = ts;
+    cap_next_ts = ts;
+    logger.info("Sionna capture: recording {} downlink samples to {}", want, out);
+  }
+
+  if (ts != cap_next_ts) {
+    ++cap_gaps;
+  }
+  std::size_t n = std::min<std::size_t>(samples.size(), cap_want - cap_fill);
+  std::copy(samples.begin(), samples.begin() + n, cap_buf.get() + cap_fill);
+  cap_fill += n;
+  cap_next_ts = ts + samples.size();
+  if (cap_fill < cap_want) {
+    return;
+  }
+
+  cap_writing->store(true);
+  uint64_t gaps = cap_gaps;
+  std::thread([buf = std::move(cap_buf), want = cap_want, out = cap_out, req = cap_req, ts0 = cap_ts0, gaps,
+               writing = cap_writing]() {
+    if (std::FILE* f = std::fopen(out.c_str(), "wb")) {
+      std::fwrite(buf.get(), sizeof(cf_t), want, f);
+      std::fclose(f);
+      std::ostringstream js;
+      js << "{\"format\": \"cf32\", \"nof_samples\": " << want << ", \"first_ts\": " << ts0 << ", \"gaps\": " << gaps
+         << ", \"channel\": 0, \"pid\": " << ::getpid() << ", \"scaling\": \"int16 full scale = 1.0\"}";
+      std::string hdr = out + ".json";
+      {
+        std::ofstream h(hdr + ".tmp");
+        h << js.str();
+      }
+      std::rename((hdr + ".tmp").c_str(), hdr.c_str());
+    }
+    std::remove(req.c_str());
+    writing->store(false);
+  }).detach();
+  cap_want = cap_fill = 0;
+  logger.info("Sionna capture: buffer full, {} gaps; writing in the background", gaps);
+}
+
 void radio_sionna_baseband_gateway::transmitter_adaptor::transmit(
     const baseband_gateway_buffer_reader&        data,
     const baseband_gateway_transmitter_metadata& metadata)
@@ -108,6 +179,10 @@ void radio_sionna_baseband_gateway::transmitter_adaptor::transmit(
   for (unsigned channel_idx = 0; channel_idx != nof_channels; ++channel_idx) {
     span<cf_t> samples = span<cf_t>(parent.tx_cf).first(nof_samples);
     ocuduvec::convert(samples, data.get_channel_buffer(channel_idx), ci16_cf_scaling);
+
+    if (channel_idx == 0) {
+      parent.capture_tx(samples, metadata.ts);
+    }
 
     parent.engine_dl.process(channel_idx, samples, metadata.ts);
 

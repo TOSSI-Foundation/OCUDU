@@ -8,7 +8,9 @@
 #include "ocudu/gateways/baseband/buffer/baseband_gateway_buffer_reader.h"
 #include "ocudu/gateways/baseband/buffer/baseband_gateway_buffer_writer.h"
 #include "ocudu/ocudulog/ocudulog.h"
+#include <atomic>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace ocudu {
@@ -106,6 +108,18 @@ private:
   double                                rx_energy_out        = 0.0;
   double                                rx_peak_in           = 0.0;
   uint64_t                              rx_acc_samples       = 0;
+
+  void capture_tx(span<const cf_t> samples, uint64_t ts);
+  std::unique_ptr<cf_t[]>               cap_buf;
+  std::size_t                           cap_want             = 0;
+  std::size_t                           cap_fill             = 0;
+  uint64_t                              cap_ts0              = 0;
+  uint64_t                              cap_next_ts          = 0;
+  uint64_t                              cap_gaps             = 0;
+  uint64_t                              cap_poll             = 0;
+  std::string                           cap_out;
+  std::string                           cap_req;
+  std::shared_ptr<std::atomic<bool>>    cap_writing          = std::make_shared<std::atomic<bool>>(false);
 };
 
 } // namespace ocudu
