@@ -10,6 +10,7 @@ REQUIRED_COLUMNS = [
     "effective_cqi",
 ]
 
+
 def is_usable_effective_cqi(value):
     try:
         return float(value) > 0.0

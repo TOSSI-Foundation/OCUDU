@@ -16,9 +16,11 @@ from csi_ml_config import TARGET_COLUMN, WINDOW_SIZE, is_usable_effective_cqi
 def _sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 
+
 def load_model(path):
     with open(path) as fh:
         return json.load(fh)
+
 
 def wiener_predict(model, window):
     p, mu, sigma = model["p"], model["mu"], model["sigma"]
@@ -27,6 +29,7 @@ def wiener_predict(model, window):
     xs = (np.array(window, dtype=np.float64) - mu) / sigma
     y_std = intercept[0] + float(coef[0] @ xs)
     return y_std * sigma + mu
+
 
 def gru_predict(model, window):
     p, d, mu, sigma = model["p"], model["d"], model["mu"], model["sigma"]
@@ -56,11 +59,13 @@ def load_series_by_scenario(path):
             out[scen][(row["rnti"], row["ue_index"])].append(float(row[TARGET_COLUMN]))
     return out
 
+
 def _nearest_rank(se, num, den):
     n = len(se)
     if n == 0:
         return float("nan")
     return float(se[max(1, min(n, round(num * (n + 1) / den))) - 1])
+
 
 def score(errors, sigma):
     errors = np.asarray(errors)
@@ -79,6 +84,7 @@ def score(errors, sigma):
         "p95": _nearest_rank(se, 19, 20),
     }
 
+
 def replay_scenario(per_ue, window_size, wiener, gru, sigma_for_db):
     err = {"zoh": [], "wiener": [], "gru": []}
     for _key, series in per_ue.items():
@@ -92,11 +98,13 @@ def replay_scenario(per_ue, window_size, wiener, gru, sigma_for_db):
                 err["gru"].append(gru_predict(gru, window) - truth)
     return {k: score(v, sigma_for_db) for k, v in err.items() if v}
 
+
 def _row(name, s):
     if s is None:
         return f"  {name:8s} : (no data)"
     return (f"  {name:8s} : MAE={s['mae']:.3f}  MSE={s['mse']:.3f}  MSE={s['mse_db']:6.2f}dB  "
             f"median={s['median']:.3f}  p75={s['p75']:.3f}  p95={s['p95']:.3f}  (n={s['n']})")
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -146,6 +154,7 @@ def main():
         print(f"  {'scenario':16s} {'model':8s} {'ml_mae':>8s} {'zoh_mae':>8s} {'gain':>8s}")
         for scen, m, mlmae, zohmae, gain in summary:
             print(f"  {scen:16s} {m:8s} {mlmae:8.3f} {zohmae:8.3f} {gain:+8.3f}")
+
 
 if __name__ == "__main__":
     main()

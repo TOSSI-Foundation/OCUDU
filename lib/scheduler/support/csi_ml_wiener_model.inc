@@ -6,10 +6,10 @@ namespace csi_ml {
 
 inline constexpr unsigned WIENER_SEED_P     = 4;
 inline constexpr unsigned WIENER_SEED_T_OUT = 1;
-inline constexpr double   WIENER_SEED_MU    = 10.073575797690383;
-inline constexpr double   WIENER_SEED_SIGMA = 1.6936187477841;
+inline constexpr double   WIENER_SEED_MU    = 7.052390909710933;
+inline constexpr double   WIENER_SEED_SIGMA = 1.4719763061656883;
 
-inline constexpr double WIENER_SEED_COEF[4] = {0.13641603677743802,0.14854469230492456,0.18626014289483245,0.45159436259376307};
+inline constexpr double WIENER_SEED_COEF[4] = {0.12379762583181586,0.11580801736516322,0.161783920419221,0.4467803371217981};
 inline constexpr double WIENER_SEED_INTERCEPT[1] = {0.0};
 
 } // namespace csi_ml
