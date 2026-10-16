@@ -104,7 +104,21 @@ void radio_sionna_baseband_gateway::capture_tx(span<const cf_t> samples, uint64_
     std::size_t want = 0;
     std::string out;
     req >> want >> out;
-    if (want == 0 || want > (std::size_t(1) << 24) || out.empty()) {
+    auto name_ok = [](const std::string& n) {
+      const std::string pre = "cap_", ext = ".cf32";
+      if (n.size() <= pre.size() + ext.size() || n.size() > 128 || n.compare(0, pre.size(), pre) != 0 ||
+          n.compare(n.size() - ext.size(), ext.size(), ext) != 0) {
+        return false;
+      }
+      for (std::size_t i = pre.size(); i < n.size() - ext.size(); ++i) {
+        char c = n[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) {
+          return false;
+        }
+      }
+      return true;
+    };
+    if (want == 0 || want > (std::size_t(1) << 24) || !name_ok(out)) {
       logger.warning("Sionna capture: ignoring malformed request {}", cap_req);
       std::remove(cap_req.c_str());
       return;
@@ -112,7 +126,7 @@ void radio_sionna_baseband_gateway::capture_tx(span<const cf_t> samples, uint64_
     cap_buf.reset(new cf_t[want]);
     cap_want    = want;
     cap_fill    = 0;
-    cap_out     = out;
+    cap_out     = "/tmp/sionna_iq/" + out;
     cap_gaps    = 0;
     cap_ts0     = ts;
     cap_next_ts = ts;
